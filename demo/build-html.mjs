@@ -1,14 +1,24 @@
 // Assembles the final self-contained HTML:
 //   [prelude: shims + mock backend] -> [entry bundle (assets inlined)] -> [expo-av chunk] -> [loader wrapper]
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const WEB = "/agent/workspace/V1/artifacts/english-learning/static-build/web";
 const B = "/agent/workspace/webapp-build";
 
-const entryPath = path.join(WEB, "_expo/static/js/web/entry-bc411f2ea9f422f310e648e9d857b14d.js");
-const chunkPath = path.join(WEB, "_expo/static/js/web/index-d202a4961625d58e1fcf0753659533a9.js");
-const cssPath = path.join(WEB, "_expo/static/css/native-tabs.module-17d8df2f1a9d8298b635b392c8e4d8a4.css");
+// Auto-discover hashed bundle filenames (hashes change on every export).
+const JS_DIR = path.join(WEB, "_expo/static/js/web");
+const CSS_DIR = path.join(WEB, "_expo/static/css");
+const entryName = readdirSync(JS_DIR).find((f) => f.startsWith("entry-") && f.endsWith(".js"));
+const chunkName = readdirSync(JS_DIR).find((f) => f.startsWith("index-") && f.endsWith(".js"));
+const cssName = readdirSync(CSS_DIR).find((f) => f.endsWith(".css"));
+if (!entryName || !chunkName || !cssName) throw new Error("export bundles not found");
+console.log("bundles:", entryName, chunkName, cssName);
+const chunkStem = chunkName.replace(/\.js$/, "").slice(0, 14); // e.g. "index-d202a496"
+
+const entryPath = path.join(JS_DIR, entryName);
+const chunkPath = path.join(JS_DIR, chunkName);
+const cssPath = path.join(CSS_DIR, cssName);
 
 let entry = readFileSync(entryPath, "utf8");
 const chunk = readFileSync(chunkPath, "utf8");
@@ -23,16 +33,12 @@ const seedVideoDataUrl = "data:video/mp4;base64," + readFileSync(path.join(B, "t
 if (!mock.includes("__SEED_VIDEO_DATAURL__")) throw new Error("seed video placeholder missing in mock-backend.js");
 mock = mock.replace("__SEED_VIDEO_DATAURL__", seedVideoDataUrl);
 
-// 0. Surgical bundle patches (behavior fixes requested by the user).
-// Each patch must match EXACTLY ONCE — otherwise the bundle changed and the
-// patch needs re-verification against the minified source.
-const bundlePatches = [
-  {
-    name: "invite code only on Добавить tab (friends modal)",
-    find: '!!l&&(0,E.jsxs)(a.default,{style:{marginBottom:16,backgroundColor:c.primary+"10",borderRadius:16,padding:16,borderWidth:1.5,borderColor:c.primary+"30",flexDirection:"row",alignItems:"center",gap:14}',
-    replace: '!!l&&"add"===h&&(0,E.jsxs)(a.default,{style:{marginBottom:16,backgroundColor:c.primary+"10",borderRadius:16,padding:16,borderWidth:1.5,borderColor:c.primary+"30",flexDirection:"row",alignItems:"center",gap:14}',
-  },
-];
+// 0. Surgical bundle patches.
+// All previous behavior patches are now NATIVE in the source code (invite code
+// visibility, per-tab guides, today-time counter, reading screen, media URLs),
+// so the list is empty. Keep the mechanism for future hotfixes: each patch
+// must match EXACTLY ONCE against the current minified bundle.
+const bundlePatches = [];
 for (const p of bundlePatches) {
   const count = entry.split(p.find).length - 1;
   if (count !== 1) throw new Error(`bundle patch "${p.name}": expected 1 match, got ${count}`);
@@ -61,7 +67,7 @@ const wrapper = `
   var k='__loadBundleAsync';
   var orig = globalThis[k];
   globalThis[k] = function(u){
-    if (String(u).indexOf('index-d202a496') !== -1) return Promise.resolve();
+    if (String(u).indexOf('${chunkStem}') !== -1) return Promise.resolve();
     return orig ? orig(u) : Promise.resolve();
   };
 })();`;

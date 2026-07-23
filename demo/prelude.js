@@ -65,17 +65,9 @@
         if (String(k).indexOf("tab_first_visit_") === 0) {
           try { if (window.__elmockGuides) window.__elmockGuides.add(k); } catch (e) {}
         }
-        // The app's live "Сегодня" counter shows only the CURRENT session
-        // (seconds since timer_session_start). Shift the stored start back by
-        // the time already accumulated today so the counter continues from
-        // the daily total instead of resetting on every re-entry.
-        if (k === "timer_session_start") {
-          try {
-            var baseMs = typeof window.__elmockTodayMs === "function" ? window.__elmockTodayMs() : 0;
-            var num = Number(v);
-            if (baseMs > 0 && isFinite(num)) v = String(num - baseMs);
-          } catch (e2) {}
-        }
+        // NOTE: the old timer_session_start shift hack is gone — the app now
+        // computes "Сегодня" natively from /api/students/:id/time (which
+        // includes the open session), so no localStorage trickery is needed.
         return lsSet(k, v);
       },
       removeItem: lsRef.removeItem.bind(lsRef),

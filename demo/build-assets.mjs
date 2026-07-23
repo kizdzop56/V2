@@ -5,11 +5,16 @@
 // - Unused big icon TTFs: SKIPPED (never requested at runtime — only Feather renders)
 // - favicon.ico: emitted separately as favicon.txt
 import sharp from "sharp";
-import { readFileSync, writeFileSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, statSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const WEB = "/agent/workspace/V1/artifacts/english-learning/static-build/web";
-const ENTRY = path.join(WEB, "_expo/static/js/web/entry-bc411f2ea9f422f310e648e9d857b14d.js");
+// Auto-discover the hashed entry bundle (hash changes on every export).
+const JS_DIR = path.join(WEB, "_expo/static/js/web");
+const entryName = readdirSync(JS_DIR).find((f) => f.startsWith("entry-") && f.endsWith(".js"));
+if (!entryName) throw new Error("entry-*.js not found in " + JS_DIR);
+const ENTRY = path.join(JS_DIR, entryName);
+console.log("entry bundle:", entryName);
 
 const entry = readFileSync(ENTRY, "utf8");
 const paths = [...new Set([...entry.matchAll(/"(\/assets\/[^"]+)"/g)].map((m) => m[1]))];
