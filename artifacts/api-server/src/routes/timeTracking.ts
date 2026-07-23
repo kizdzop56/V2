@@ -85,16 +85,16 @@ router.get("/students/:id/time", requireAuth, async (req, res) => {
     : 0;
   const totalMinutes = (user?.totalTimeMinutes ?? 0) + openMinutes;
 
-  // Today/week: use closed sessions that already have durationMinutes, plus open session if within range
-  const closedSessions = sessions.filter(s => s.endedAt !== null);
-  const todayMinutes = closedSessions
-    .filter(s => s.startedAt >= todayStart)
-    .reduce((sum, s) => sum + (s.durationMinutes || 0), 0)
-    + (openSession && openSession.startedAt >= todayStart ? openMinutes : 0);
-  const weekMinutes = closedSessions
-    .filter(s => s.startedAt >= weekStart)
-    .reduce((sum, s) => sum + (s.durationMinutes || 0), 0)
-    + (openSession && openSession.startedAt >= weekStart ? openMinutes : 0);
+  // Today/week: compute from timestamps (endedAt - startedAt) instead of the
+  // integer durationMinutes column — otherwise short sessions round away and
+  // the "today" counter appears to reset between visits.
+  const spanMinutes = (s: { startedAt: Date; endedAt: Date | null }) =>
+    Math.max(0, ((s.endedAt ? s.endedAt.getTime() : Date.now()) - s.startedAt.getTime()) / 60000);
+  const sumSince = (from: Date) => sessions
+    .filter(s => s.startedAt >= from)
+    .reduce((sum, s) => sum + spanMinutes(s), 0);
+  const todayMinutes = Math.round(sumSince(todayStart) * 100) / 100;
+  const weekMinutes = Math.round(sumSince(weekStart) * 100) / 100;
 
   res.json({ totalMinutes, todayMinutes, weekMinutes, sessions });
 });

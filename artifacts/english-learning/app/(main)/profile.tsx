@@ -394,8 +394,8 @@ function FriendsModal({
             <TouchableOpacity onPress={onClose}><Feather name="x" size={22} color={colors.mutedForeground} /></TouchableOpacity>
           </View>
 
-          {/* ── Мой код ── */}
-          {!!inviteCode && (
+          {/* ── Мой код (только на вкладке «Добавить») ── */}
+          {!!inviteCode && tab === "add" && (
             <View style={{
               marginBottom: 16,
               backgroundColor: colors.primary + "10", borderRadius: 16, padding: 16,
@@ -836,7 +836,7 @@ export default function ProfileScreen() {
     user?.id || 0,
     { query: { enabled: isStudent && !!user?.id } as any }
   );
-  const { data: timeStats } = useGetStudentTimeStats(
+  const { data: timeStats, dataUpdatedAt: timeStatsAt } = useGetStudentTimeStats(
     user?.id || 0,
     // refetchInterval keeps the timer live (API already includes open-session elapsed)
     { query: { enabled: isStudent && !!user?.id, refetchInterval: 10_000 } as any }
@@ -846,6 +846,14 @@ export default function ProfileScreen() {
   // timeStats.totalMinutes already includes open-session elapsed time from the server.
   // Do NOT add sessionSeconds here — that would double-count the current session.
   const totalMinutes = timeStats?.totalMinutes ?? 0;
+  // "Сегодня" = дневная сумма с сервера (уже включает текущую открытую сессию
+  // на момент загрузки) + секунды, прошедшие с этой загрузки. Накапливается за
+  // день и не сбрасывается при перезаходе — в отличие от таймера текущей
+  // сессии (sessionSeconds), который остаётся фолбэком, пока статистика не
+  // загрузилась. Ежесекундный ре-рендер обеспечивает тикающий useLiveTimer.
+  const todaySeconds = timeStats && timeStatsAt
+    ? Math.max(0, Math.floor((timeStats.todayMinutes ?? 0) * 60 + (Date.now() - timeStatsAt) / 1000))
+    : sessionSeconds;
 
   const [categoryStats, setCategoryStats] = useState<CategoryStat[]>([]);
   useEffect(() => {
@@ -1519,7 +1527,7 @@ export default function ProfileScreen() {
                       {formatTime(gamStats?.totalTimeMinutes ?? totalMinutes)}
                     </Text>
                     <Text style={[s.timerLabel, { textAlign: "center" }]}>
-                      Сегодня: {formatSessionTime(sessionSeconds)}
+                      Сегодня: {formatSessionTime(todaySeconds)}
                     </Text>
                   </View>
                 </View>

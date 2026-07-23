@@ -42,7 +42,10 @@ type Props = {
 };
 
 export function InlineMediaPlayer({ url, kind, height = 200, style, title }: Props) {
-  const fullUrl = url.startsWith("http") ? url : `https://${url}`;
+  // Leave absolute http(s), same-origin relative ("/api/..."), blob: and data:
+  // URLs untouched — prefixing them with "https://" produces broken sources
+  // (e.g. "https:///api/storage/..." on same-origin deployments).
+  const fullUrl = /^(https?:|blob:|data:|\/)/.test(url) ? url : `https://${url}`;
   const { isYoutube, embedUrl } = toEmbeddableUrl(fullUrl);
 
   // ── Audio waveform state (web only; native uses NativeAudioPlayer) ──

@@ -205,12 +205,13 @@ function CustomTabBar({ state, descriptors, navigation, onFirstVisit, userId }: 
 
             const tabName = route.name as TabGuideTab;
 
-            // Only show guide for tabs that have content + not yet seen
+            // Only show guide for tabs that have content + not yet seen.
+            // The "seen" flag is written when the guide is CLOSED (Понятно),
+            // not here — so an interrupted guide shows again next time.
             if (GUIDE_TABS.has(tabName)) {
               const seenKey = `${TAB_SEEN_PREFIX}${userId}_${tabName}`;
               const seen = await AsyncStorage.getItem(seenKey);
               if (!seen) {
-                await AsyncStorage.setItem(seenKey, "1");
                 onFirstVisit(tabName, navigateToTab);
                 return;
               }
@@ -290,10 +291,15 @@ function MainLayoutInner() {
 
   const handleGuideClose = useCallback(() => {
     const nav = guideState.navigateFn;
+    // Mark the guide as seen only after the user actually closed it (Понятно) —
+    // so it is shown once per user per tab and never again afterwards.
+    if (guideState.tabName && user?.id) {
+      AsyncStorage.setItem(`${TAB_SEEN_PREFIX}${user.id}_${guideState.tabName}`, "1").catch(() => {});
+    }
     setGuideState({ visible: false, tabName: null, navigateFn: null });
     // Navigate after the modal begins to close
     if (nav) setTimeout(nav, 150);
-  }, [guideState.navigateFn]);
+  }, [guideState.navigateFn, guideState.tabName, user?.id]);
 
   // Wait for AuthProvider to finish restoring the session from storage before
   // deciding to redirect — otherwise a page refresh momentarily has `user === null`
