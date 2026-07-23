@@ -75,7 +75,8 @@ function formatTime(seconds: number) {
 }
 
 // ─── Colour palette (light quiz theme) ───────────────────────────────────────
-const QUIZ_BG = "#f5f3ff";
+// Transparent so the app-wide gradient (same as the Задания tab) shows through.
+const QUIZ_BG = "transparent";
 const CARD_BG = "#ffffff";
 const PRIMARY = "#7c3aed";
 const PRIMARY_LIGHT = "#f5f3ff";
@@ -608,8 +609,9 @@ export default function AssignmentDetailScreen() {
       <View style={[s.topBar, { paddingTop: topPad }]}>
         <View style={{ width: 36 }} />
 
+        {/* Номер вопроса убран — прогресс показывает полоса внизу экрана */}
         <Text style={s.stepCounter}>
-          {isFreeForm ? assignment.title : `${currentQuestionIndex + 1} / ${questions.length}`}
+          {isFreeForm ? assignment.title : ""}
         </Text>
 
         {hasTimer && timeLeft !== null ? (
@@ -779,19 +781,10 @@ export default function AssignmentDetailScreen() {
         {/* ── Current question card ── */}
         {currentQ && (
           <View style={[s.card, { marginBottom: 12, backgroundColor: QUESTION_BG }]}>
-            <Text
-              // @ts-ignore web gradient text
-              style={[
-                s.questionText,
-                Platform.OS === "web" && {
-                  color: "#4c1d95",
-                  backgroundImage: "linear-gradient(90deg, #6d28d9, #a21caf)",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                  backgroundClip: "text",
-                },
-              ]}
-            >
+            {/* Solid colour instead of the background-clip gradient hack: the
+                gradient text caused ghost/duplicate rendering artifacts in
+                iOS Safari when the question card scrolls. */}
+            <Text style={[s.questionText, Platform.OS === "web" && { color: "#4c1d95" }]}>
               {currentQ.text}
             </Text>
           </View>
