@@ -331,7 +331,10 @@ function MainLayoutInner() {
         )}
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: "transparent" },
+          // Bottom-tabs typings don't declare contentStyle (it's a stack
+          // option), but the runtime honors it on web — keep the behavior
+          // while satisfying the type checker via an untyped spread.
+          ...({ contentStyle: { backgroundColor: "transparent" } } as object),
         }}
       >
         <Tabs.Screen

@@ -40,6 +40,7 @@ type Submission = {
   totalQuestions: number; pointsEarned: number; submittedAt: string;
   assignmentId: number; title: string; type: string; points: number;
 };
+type CategoryStat = { type: string; avgScore: number | null; count: number };
 
 
 export default function StudentDetailScreen() {

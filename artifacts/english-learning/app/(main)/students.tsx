@@ -34,6 +34,7 @@ async function apiFetch(path: string, options?: RequestInit) {
 type PersonItem = {
   id: number;
   name: string;
+  surname?: string | null;
   username: string;
   avatarEmoji: string | null;
   avatarColor: string | null;

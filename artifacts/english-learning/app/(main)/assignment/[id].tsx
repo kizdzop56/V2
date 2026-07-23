@@ -920,18 +920,9 @@ export default function AssignmentDetailScreen() {
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Text style={{ fontSize: 15 }}>📚</Text>
+              {/* Solid colour — the background-clip gradient hack ghosted on iOS Safari */}
               <Text
-                // @ts-ignore web gradient text
-                style={[
-                  s.progressLabel,
-                  Platform.OS === "web" && {
-                    color: "#6d28d9",
-                    backgroundImage: "linear-gradient(90deg, #6d28d9, #a21caf)",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    backgroundClip: "text",
-                  },
-                ]}
+                style={[s.progressLabel, Platform.OS === "web" && { color: "#6d28d9" }]}
                 numberOfLines={1}
               >
                 {assignment.title}
