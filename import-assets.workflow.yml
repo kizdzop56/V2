@@ -1,0 +1,32 @@
+# One-time import of binary assets (images/fonts) from the public V1 repo.
+# API-based code upload can't carry binaries, so this workflow copies them
+# server-side right after the initial code push.
+name: import-binary-assets
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import assets from V1
+        run: |
+          set -e
+          # Skip if already imported
+          if [ -d artifacts/english-learning/assets/images ]; then
+            echo "assets already present, skipping"; exit 0
+          fi
+          git clone --depth 1 https://github.com/kizdzop56/V1.git /tmp/v1
+          mkdir -p artifacts/english-learning artifacts/api-server
+          cp -r /tmp/v1/artifacts/english-learning/assets artifacts/english-learning/
+          cp -r /tmp/v1/artifacts/api-server/dist artifacts/api-server/ || true
+          cp -r /tmp/v1/screenshots screenshots || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: import binary assets from V1" || exit 0
+          git push
